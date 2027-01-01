@@ -1,0 +1,8 @@
+node_modules/
+*.jks
+*.csv
+*.json.gz
+log-*.json
+BUY-RATES.md
+.env
+.DS_Store

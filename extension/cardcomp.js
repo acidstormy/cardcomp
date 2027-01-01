@@ -1,0 +1,36 @@
+window.addEventListener("message", (e) => {
+  if (e.source !== window || e.origin !== location.origin) return;
+  const d = e.data;
+  if (d && /^cardcomp-auto-(hello|config|match|outcome|read)$/.test(d.type || "")) { try { chrome.runtime.sendMessage(d, () => chrome.runtime.lastError); } catch (_) {} return; }
+  if (d && d.type === "cardcomp-auto-img") { try { chrome.runtime.sendMessage(d, (r) => window.postMessage(Object.assign({}, chrome.runtime.lastError ? { ok: false, why: chrome.runtime.lastError.message } : r, { type: "cardcomp-auto-img-ack", key: d.key, n: d.n }), location.origin)); } catch (_) {} return; }
+  if (d && d.type === "cardcomp-tcg-post") { try { chrome.runtime.sendMessage(d, (r) => window.postMessage(Object.assign({}, chrome.runtime.lastError ? { ok: false, err: chrome.runtime.lastError.message } : r, { type: "cardcomp-tcg-post-ack", req: d.req }), location.origin)); } catch (_) {} return; }
+  if (d && d.type === "cardcomp-reads-get") { try { chrome.runtime.sendMessage(d, (r) => window.postMessage(Object.assign({}, chrome.runtime.lastError ? { ok: false, why: chrome.runtime.lastError.message } : r, { type: "cardcomp-reads-get-ack", req: d.req }), location.origin)); } catch (_) {} return; }
+  if (d && d.type === "cardcomp-purchases-save") { try { chrome.runtime.sendMessage(d, (r) => window.postMessage(Object.assign({}, chrome.runtime.lastError ? { ok: false, why: chrome.runtime.lastError.message } : r, { type: "cardcomp-purchases-save-ack", req: d.req }), location.origin)); } catch (_) {} return; }
+  if (d && /^cardcomp-bidset-(get|save)$/.test(d.type || "")) { try { chrome.runtime.sendMessage(d, (r) => window.postMessage(Object.assign({}, chrome.runtime.lastError ? { ok: false, why: chrome.runtime.lastError.message } : r, { type: d.type + "-ack", req: d.req }), location.origin)); } catch (_) {} return; }
+  if (d && d.type === "cardcomp-scan-pics") { try { chrome.runtime.sendMessage(d, (r) => window.postMessage(Object.assign({}, chrome.runtime.lastError ? { ok: false, why: chrome.runtime.lastError.message } : r, { type: "cardcomp-scan-pics-ack", req: d.req }), location.origin)); } catch (_) {} return; }
+  if (d && d.type === "cardcomp-tcg-skus") { try { chrome.runtime.sendMessage(d, (r) => window.postMessage(Object.assign({}, chrome.runtime.lastError ? { ok: false, skus: {} } : r, { type: "cardcomp-tcg-skus-ack", req: d.req }), location.origin)); } catch (_) {} return; }
+  if (d && d.type === "cardcomp-tcg-fast") { try { chrome.runtime.sendMessage(d, (r) => window.postMessage(Object.assign({}, chrome.runtime.lastError ? { ok: false, errs: [chrome.runtime.lastError.message] } : r, { type: "cardcomp-tcg-fast-ack", req: d.req }), location.origin)); } catch (_) {} return; }
+  if (d && (d.type === "cardcomp-live-save" || d.type === "cardcomp-log-save" || d.type === "cardcomp-open-bg")) { try { chrome.runtime.sendMessage(d, () => chrome.runtime.lastError); } catch (_) {} return; }
+  if (d && d.type === "cardcomp-snapshot") { try { chrome.runtime.sendMessage(d, (r) => window.postMessage(Object.assign({ type: "cardcomp-snapshot-ack" }, chrome.runtime.lastError ? { ok: false, why: chrome.runtime.lastError.message } : r), location.origin)); } catch (_) {} return; }
+  if (d && (d.type === "cardcomp-log-prune" || d.type === "cardcomp-log-read" || d.type === "cardcomp-log-export" || d.type === "cardcomp-log-edit")) {
+    try { chrome.runtime.sendMessage(d, (r) => window.postMessage(Object.assign({ type: d.type + "-ack", req: d.req }, chrome.runtime.lastError ? { ok: false, why: chrome.runtime.lastError.message } : r), location.origin)); } catch (_) {}
+    return;
+  }
+  if (d && d.type === "cardcomp-status") {
+    try { chrome.runtime.sendMessage(d, (r) => { if (!chrome.runtime.lastError && r) window.postMessage({ type: "cardcomp-status-ack", whatnot: !!r.whatnot, store: !!r.store }, location.origin); }); } catch (_) {}
+    return;
+  }
+  if (!d || (d.type !== "cardcomp-bid")) return;
+  try {
+    chrome.runtime.sendMessage(d, (r) => {
+      const err = chrome.runtime.lastError;
+      window.postMessage({ type: d.type + "-ack", ok: !!(r && r.ok) && !err, why: err ? err.message : (r && r.why) }, location.origin);
+    });
+  } catch (_) {
+    window.postMessage({ type: d.type + "-ack", ok: false, why: "extension reloaded, refresh CardComp" }, location.origin);
+  }
+});
+
+window.postMessage({ type: "cardcomp-ext-ready" }, location.origin);
+chrome.runtime.onMessage.addListener((msg) => { if (msg && /^cardcomp-(tcg-price|lot|lot-end)$/.test(msg.type)) window.postMessage(msg, location.origin); });
+chrome.runtime.onMessage.addListener((msg) => { if (msg && /^cardcomp-auto(-state|-adopt|-watch|-readack)?$/.test(msg.type)) window.postMessage(msg, location.origin); });

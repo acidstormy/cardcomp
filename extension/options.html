@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CardComp settings</title>
+<link rel="stylesheet" href="ui/ui.css">
+</head>
+<body class="cc">
+<main>
+  <h1>CardComp settings</h1>
+  <p class="sub">Four things to fill in, once. Your bid % is on the CardComp page itself, under settings.</p>
+  <div class="sets">
+    <section class="card set">
+      <div>
+        <div class="t">Whatnot username <span class="chip" id="c-wn">Not set</span></div>
+        <p class="d">So a lot you win is logged as yours. Exactly as it shows on stream, without the @.</p>
+      </div>
+      <div class="f">
+        <label>Whatnot username<input id="wn" type="text" placeholder="e.g. yourname" autocomplete="off"></label>
+        <div class="bar"><button id="savewn">Save</button></div>
+        <div id="stwn" class="stat"></div>
+      </div>
+    </section>
+    <section class="card set">
+      <div>
+        <div class="t">GitHub token <span class="chip" id="c-tok">Not set</span></div>
+        <p class="d">Saves your auction log, wins and scans to your own private GitHub repo, and lets your phone see the same prices and settings.</p>
+        <details class="how"><summary>How to get one</summary>
+          <ol><li>github.com &gt; Settings &gt; Developer settings &gt; Personal access tokens &gt; Fine-grained &gt; Generate</li>
+            <li>Repository access: only <code>acidstormy/cardcomp</code> and <code>acidstormy/cardcomp-data</code>. Permissions: Contents, read and write. Expiry: 1 year.</li>
+            <li>Paste it here.</li></ol></details>
+      </div>
+      <div class="f">
+        <label>GitHub token<input id="tok" type="password" placeholder="github_pat_..." autocomplete="off"></label>
+        <div class="bar"><button id="save">Save</button><button id="test">Test</button></div>
+        <div id="st" class="stat"></div>
+      </div>
+    </section>
+    <section class="card set">
+      <div>
+        <div class="t">Anthropic API key <span class="chip" id="c-key">Not set</span></div>
+        <p class="d">Reads the card on stream when you scan. The key stays in this browser and goes only to api.anthropic.com, billed to your own account.</p>
+      </div>
+      <div class="f">
+        <label>Anthropic API key<input id="rkey" type="password" placeholder="sk-ant-..." autocomplete="off"></label>
+        <div class="bar"><button id="rsave">Save</button><button id="rtest">Test</button><button id="rclear" class="sm">Remove</button></div>
+        <div id="rst" class="stat"></div>
+      </div>
+    </section>
+    <section class="card set">
+      <div>
+        <div class="t">CardSight key <span class="chip" id="c-cs">Not set</span></div>
+        <p class="d">Card scans go to CardSight first (it is faster) and Claude checks the answer; a pick is marked sure only
+          when both agree. Calls are spread over the month. The key stays in this browser and goes only to api.cardsight.ai.</p>
+        <details class="how"><summary>About card scans</summary>
+          <ol><li>Scans read the card on stream with Claude (the Anthropic key above) and fill CardComp's search.</li>
+            <li>Switch them on and pick the model in the CardComp panel ("auto off" under the lot strip).</li>
+            <li>Read now from the Whatnot tab: Ctrl+Shift+Y on a stream.</li></ol></details>
+      </div>
+      <div class="f">
+        <label>CardSight API key<input id="cskey" type="password" placeholder="paste the key from cardsight.ai" autocomplete="off"></label>
+        <label>Calls a month on your plan<input id="csmonth" type="number" min="1" placeholder="750 (Free)"></label>
+        <div class="bar"><button id="cssave">Save</button><button id="cstest">Test</button><button id="csclear" class="sm">Remove</button></div>
+        <div id="csst" class="stat"></div>
+      </div>
+    </section>
+  </div>
+
+  <h2>Share with a friend</h2>
+  <div class="sets">
+    <section class="card set">
+      <div>
+        <div class="t">Your scans</div>
+        <p class="d">Saves one file with your last 30 days of card scans: what each scan read, the card CardComp showed, and the
+          card you picked. Scans that went wrong also get a picture, cut to the card. It helps whoever you send it to make
+          scanning better.</p>
+        <p class="d">Not in it: what you won, your bids, your spending, lot titles, or other bidders' names. Nothing is sent. You choose who gets the file.</p>
+      </div>
+      <div class="f">
+        <div class="bar"><button id="ssgo">Save my scans</button></div>
+        <div id="ssst" class="stat"></div>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="recog/options-recog.js"></script>
+<script src="options.js"></script>
+<script src="store.js"></script>
+<script src="recog/scan-up.js"></script>
+<script src="sharescans.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+const tok = document.getElementById("tok"), st = document.getElementById("st");
+chrome.storage.local.get("ghToken", (r) => { if (r && r.ghToken) tok.placeholder = "saved (" + r.ghToken.slice(0, 10) + "...)"; });
+document.getElementById("save").onclick = () => {
+  const v = tok.value.trim();
+  if (!v) { st.textContent = "Nothing to save."; return; }
+  chrome.storage.local.set({ ghToken: v }, () => { st.textContent = "Saved."; tok.value = ""; tok.placeholder = "saved (" + v.slice(0, 10) + "...)"; });
+};
+const wn = document.getElementById("wn"), stwn = document.getElementById("stwn");
+chrome.storage.local.get("wnUser", (r) => { if (r && r.wnUser) wn.value = r.wnUser; });
+document.getElementById("savewn").onclick = () => {
+  const v = wn.value.trim().replace(/^@/, "");
+  chrome.storage.local.set({ wnUser: v }, () => { stwn.textContent = v ? "Saved. Reload the Whatnot tab." : "Cleared."; });
+};
+document.getElementById("test").onclick = () => {
+  st.textContent = "Testing...";
+  chrome.runtime.sendMessage({ type: "cardcomp-live-test" }, (r) => { st.textContent = r && r.ok ? "Works: it can save to both of your repos." : "Failed: " + (r && r.why || chrome.runtime.lastError && chrome.runtime.lastError.message); });
+};
+// Anthropic key (card scans)
+const rk = document.getElementById("rkey"), rst = document.getElementById("rst");
+const rkShow = () => chrome.storage.local.get("recogKey", (r) => { rk.placeholder = r && r.recogKey ? "saved (" + r.recogKey.slice(0, 12) + "...)" : "sk-ant-..."; });
+rkShow();
+document.getElementById("rsave").onclick = () => {
+  const v = rk.value.trim();
+  if (!/^sk-ant-/.test(v)) { rst.textContent = "That does not look like an Anthropic key (starts with sk-ant-)."; return; }
+  chrome.storage.local.set({ recogKey: v }, () => { rk.value = ""; rkShow(); rst.textContent = "Saved. Press Test to check it."; });
+};
+document.getElementById("rclear").onclick = () => chrome.storage.local.remove(["recogKey", "recogOn", "recogMode"], () => { rkShow(); rst.textContent = "Key removed."; });
+document.getElementById("rtest").onclick = () => {
+  rst.textContent = "Testing (one tiny call, well under a cent)...";
+  chrome.runtime.sendMessage({ type: "cardcomp-key-test" }, (r) => { rst.textContent = r && r.ok ? "Key works." : "Failed: " + ((r && r.why) || (chrome.runtime.lastError && chrome.runtime.lastError.message) || "no answer"); });
+};
+// "Connected" / "Not set" beside each setting (display only; follows the stored values, also when another tab saves one)
+const CHIPS = { "c-tok": ["ghToken"], "c-key": ["recogKey"], "c-cs": ["csKey"], "c-wn": ["wnUser"] };
+const chipPaint = () => chrome.storage.local.get([].concat(...Object.values(CHIPS)), (r) => {
+  r = r || {};
+  Object.keys(CHIPS).forEach((id) => { const e = document.getElementById(id); if (!e) return; const on = CHIPS[id].every((k) => !!r[k]);
+    e.textContent = on ? (id === "c-wn" ? "Saved" : "Connected") : "Not set"; e.classList.toggle("on", on); });
+});
+chipPaint();
+if (chrome.storage.onChanged) chrome.storage.onChanged.addListener(chipPaint);
+

@@ -1,0 +1,91 @@
+{
+  "manifest_version": 3,
+  "name": "CardComp",
+  "version": "1.0.0",
+  "description": "Tap a bid in CardComp and it lands in Whatnot's Custom bid box. You still place the bid.",
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "activeTab",
+    "declarativeNetRequest",
+    "alarms",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://*.whatnot.com/*",
+    "https://www.tcgplayer.com/*",
+    "https://acidstormy.github.io/*",
+    "https://api.github.com/*",
+    "https://api.anthropic.com/*",
+    "https://tcgplayer-cdn.tcgplayer.com/*",
+    "https://images.pokemontcg.io/*",
+    "https://mpapi.tcgplayer.com/*",
+    "https://mp-search-api.tcgplayer.com/*",
+    "https://mpgateway.tcgplayer.com/*",
+    "https://api.cardsight.ai/*"
+  ],
+  "options_page": "options.html",
+  "background": {
+    "service_worker": "bg.js"
+  },
+  "action": {
+    "default_title": "CardComp",
+    "default_icon": {
+      "128": "icon.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.whatnot.com/*"
+      ],
+      "js": [
+        "whatnot.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://acidstormy.github.io/cardcomp/*"
+      ],
+      "js": [
+        "cardcomp.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.tcgplayer.com/product/*"
+      ],
+      "js": [
+        "tcgplayer.js"
+      ],
+      "run_at": "document_end"
+    },
+    {
+      "matches": [
+        "https://*.whatnot.com/*"
+      ],
+      "js": [
+        "recog/recog-whatnot.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "128": "icon.png"
+  },
+  "commands": {
+    "recog-grab": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      },
+      "description": "Recognition: read the card on stream now (works anywhere in Chrome, side panel included)"
+    }
+  }
+}
