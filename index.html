@@ -1961,6 +1961,21 @@ function sendToWhatnot(s, el, show, labelOnly){
   WN_PENDING={s, show, at:Date.now()};
   extPost(msg);
 }
+let LOT_TONE_TITLE="", LOT_AUDIO=null;
+function playLotTone(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    const ctx=LOT_AUDIO||(LOT_AUDIO=new AC());
+    if(ctx.state==="suspended") ctx.resume().catch(()=>{});
+    const now=ctx.currentTime, o=ctx.createOscillator(), g=ctx.createGain();
+    o.type="sine"; o.frequency.setValueAtTime(220, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.06, now+0.025);
+    g.gain.exponentialRampToValueAtTime(0.0001, now+0.36);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(now); o.stop(now+0.38);
+  }catch(_){}
+}
 window.addEventListener("message", e=>{
   const d=e.data; if(!d || d.type!=="cardcomp-bid-ack") return;
   const fromSelf=e.source===window && e.origin===location.origin, fromPanel=window.parent!==window && e.source===window.parent;
@@ -4534,6 +4549,7 @@ window.addEventListener("message", e=>{
     LOT=d; LOT_SEEN_AT=Date.now();
     if(d.lead) roomSee(d.seller, [[d.lead, 0]]);
     if(d.title && d.title!==LOT_TITLE){ LOT_TITLE=d.title; LOT_N++; const q=$("#q"); if(q && document.activeElement!==q){ q.focus(); q.select(); } }
+    if(!d.ended && d.title && d.title!==LOT_TONE_TITLE){ LOT_TONE_TITLE=d.title; playLotTone(); }
     const sameEnd=d.endSent===true || (d.endSent===undefined && d.title && d.title===LOT_END_TITLE);
     if(d.ended && !LOT_ENDED_AT && !sameEnd){ const t=LOT_ENDED_AT=Date.now(); setTimeout(()=>{ if(LOT_END_SEEN_AT<t-1000 && LOT_START<t){ LOT_START=t+LATE_TAP_MS; TAPS_THIS_LOT=TAPS_THIS_LOT.filter(x=>x.lot!=null || x.t>t+LATE_TAP_MS); paintLot(); } }, 1500); }
     if(!d.ended) LOT_ENDED_AT=0;
