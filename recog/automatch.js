@@ -64,6 +64,18 @@
     if (!q) return { level: 0, cards: [] };
     let cards = starts(q);
     if (cards.length) return { level: 1, cards };
+    /*tagteam-patch*/
+    if (/&|\band\b|\btag\s*team\b/i.test(String(name || ""))) {
+      const tq = q.replace(/\btag\s*team\b/g, " ").replace(/\band\b/g, " ").replace(/\s+/g, " ").trim();
+      if (tq) {
+        const tqGx = /\bgx\b/.test(tq) ? tq : (tq + " gx");
+        cards = starts(tq); if (!cards.length) cards = starts(tqGx);
+        if (cards.length) return { level: 1, cards };
+        const ttSorted = tqGx.split(" ").filter(t => t.length > 1).sort().join(" ");
+        cards = pool.filter(c => c.n.includes("&") && norm(c.n).split(" ").filter(t => t.length > 1).sort().join(" ") === ttSorted);
+        if (cards.length) return { level: 1, cards };
+      }
+    }
     const mark = /\bprism star\b/.test(q) ? /◇/ : /\bstar\b/.test(q) ? /★/ : null;
     if (mark) {
       const base = q.replace(/\bprism star\b|\b(gold )?star\b/g, " ").replace(/\s+/g, " ").trim();
