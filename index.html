@@ -1960,8 +1960,7 @@ function sendToWhatnot(s, el, show, labelOnly){
   const te=LAST_TAP && LAST_TAP.bid===+s && Date.now()-LAST_TAP.at<5000 ? tapEcon(LAST_TAP) : null; if(te){ msg.mkt=Math.round(te.mkt*100)/100; msg.np=Math.round(te.np*100)/100; }
   WN_PENDING={s, show, at:Date.now()};
   extPost(msg);
-}
-let LOT_TONE_TITLE="", LOT_AUDIO=null;
+}let LOT_TONE_LAST_KEY = "", LOT_TONE_LAST_AT = 0;
 function playLotTone(){
   try{
     const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
@@ -4549,10 +4548,16 @@ window.addEventListener("message", e=>{
     LOT=d; LOT_SEEN_AT=Date.now();
     if(d.lead) roomSee(d.seller, [[d.lead, 0]]);
     if(d.title && d.title!==LOT_TITLE){ LOT_TITLE=d.title; LOT_N++; const q=$("#q"); if(q && document.activeElement!==q){ q.focus(); q.select(); } }
-    if(!d.ended && d.title && d.title!==LOT_TONE_TITLE){ LOT_TONE_TITLE=d.title; playLotTone(); }
     const sameEnd=d.endSent===true || (d.endSent===undefined && d.title && d.title===LOT_END_TITLE);
     if(d.ended && !LOT_ENDED_AT && !sameEnd){ const t=LOT_ENDED_AT=Date.now(); setTimeout(()=>{ if(LOT_END_SEEN_AT<t-1000 && LOT_START<t){ LOT_START=t+LATE_TAP_MS; TAPS_THIS_LOT=TAPS_THIS_LOT.filter(x=>x.lot!=null || x.t>t+LATE_TAP_MS); paintLot(); } }, 1500); }
     if(!d.ended) LOT_ENDED_AT=0;
+        // Play notification tone strictly once at the start of any auction lot (ignores bid/time extensions)
+    const __toneKey = d.lotStart ? ("lot:" + d.lotStart) : (d.title ? ("title:" + (d.seller||"") + "|" + d.title) : "");
+    if (!d.ended && !d.giveawayScreen && __toneKey && __toneKey !== LOT_TONE_LAST_KEY && Date.now() - LOT_TONE_LAST_AT > 1500) {
+      LOT_TONE_LAST_KEY = __toneKey;
+      LOT_TONE_LAST_AT = Date.now();
+      try { playLotTone(); } catch (_) {}
+    }
     paintLot();
   }
   if(d.type==="cardcomp-lot-end" && d.rec){
