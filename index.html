@@ -4974,6 +4974,20 @@ function renderPrices(host, data, prices, src){
       put(".bids .bp", pbid, nm);
     }
     const u=tcgProductUrl((prices[sel]&&prices[sel].p)||pid, sel)||fallbackUrl;
+    /*pimg-patch*/
+    if(card){
+      const vp=prices[sel]&&prices[sel].p;
+      const newSrc=vp?(`https://tcgplayer-cdn.tcgplayer.com/product/${vp}_200w.jpg`):imgOf(card);
+      const cardEl=host.closest(".card");
+      if(cardEl && newSrc){
+        cardEl.querySelectorAll("img").forEach(im=>{
+          if(!im.closest(".detail") || im.classList.contains("oimg") || im.parentElement?.classList.contains("othumb")){
+            if(im.src!==newSrc) im.src=newSrc;
+            im.onclick=(e)=>{ if(VIEW==="grid" && !cardEl.classList.contains("open")) return; e.stopPropagation(); zoom(bigImg(newSrc), newSrc); };
+          }
+        });
+      }
+    }
     lnkEl.innerHTML=u?`<a href="${u}" target="_blank" rel="noopener" style="color:var(--gold);font-size:12px;text-decoration:none">view ${prettyPrinting(sel)} on TCGplayer ↗</a>`:"";
     cgEl.innerHTML=condGridHTML(prices, sel, mf, yr, pid, card); markLotCond();
     autoFast(cgEl);
