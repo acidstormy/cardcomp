@@ -5713,7 +5713,14 @@ function render(res, literal, newestFirst){
     ? (a,b)=>((b.y||0)-(a.y||0)) || ((b.o||0)-(a.o||0)) || ((b.score||0)-(a.score||0))
     : (a,b)=>((b.score||0)-(a.score||0)) || ((b.y||0)-(a.y||0)) || ((b.o||0)-(a.o||0)));
   $("#status").textContent = res.length ? (res.length + " match" + (res.length>1?"es":"") + (literal?"  · no exact filter match — closest by name":"")) : "no matches — try fewer words, or just the Pokémon name";
-  res.slice(0,16).forEach(r=>{
+/*more-results-patch*/
+  if(window.__ccMoreObs){ try{ window.__ccMoreObs.disconnect(); }catch(_){} window.__ccMoreObs=null; }
+  let __shown=0; const __STEP=16;
+  const __renderBatch=()=>{
+    const __more=wrap.querySelector(".cc-more-btn"); if(__more) __more.remove();
+    const __chunk=res.slice(__shown, __shown+__STEP);
+    __shown+=__chunk.length;
+    __chunk.forEach(r=>{
     const el = document.createElement("div"); el.className = "card"; el.dataset.id = r.id;
     const tk=selPrint(r), best=nmPrice(r, tk);
     const sp = best>0 ? speedOf(r, best, "NM", tk) : null;
@@ -5741,7 +5748,23 @@ function render(res, literal, newestFirst){
     if(im) im.onclick = (e)=>{ if(VIEW==="grid" && !el.classList.contains("open")) return; e.stopPropagation(); zoom(bigImg(imgOf(r)), imgOf(r)); };
     el.querySelectorAll(".row .cpy").forEach(c=>c.onclick=(e)=>{ e.stopPropagation(); copyAmt(c.dataset.bid, c); });
     wrap.appendChild(el);
-  });
+    });
+    const __left=res.length-__shown;
+    if(__left>0){
+      const mb=document.createElement("button");
+      mb.type="button"; mb.className="cc-more-btn";
+      mb.style.cssText="grid-column:1/-1;width:100%;margin:10px 0 4px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--gold);font:inherit;font-size:13px;font-weight:700;cursor:pointer;";
+      mb.textContent=`Show ${Math.min(__STEP,__left)} more (${__left} remaining)`;
+      mb.onclick=__renderBatch;
+      wrap.appendChild(mb);
+      if(typeof IntersectionObserver!=="undefined"){
+        if(window.__ccMoreObs){ try{ window.__ccMoreObs.disconnect(); }catch(_){} }
+        window.__ccMoreObs=new IntersectionObserver((es)=>{ if(es.some(e=>e.isIntersecting)){ window.__ccMoreObs.disconnect(); __renderBatch(); } }, { rootMargin:"200px" });
+        window.__ccMoreObs.observe(mb);
+      }
+    }
+  };
+  __renderBatch();
 }
 
 function sugName(n){
