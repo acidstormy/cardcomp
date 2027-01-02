@@ -5542,7 +5542,7 @@ function buildIndex(){
   ms = new MiniSearch({
     fields:["n","atk","s","kind"],
     storeFields:[],
-    searchOptions:{ boost:{n:3,atk:2}, fuzzy: t => t.length>4 ? 0.2 : false, /*smart-search-patch*/ prefix: t => t.length>=2 }
+    searchOptions:{ boost:{n:3,atk:2}, fuzzy: t => t.length>4 ? 0.2 : false, /*smart-search-patch*/ prefix: t => t.length>=1 }
   });
   ms.addAll(CARDS);
   BY_ID = new Map(CARDS.map(c=>[c.id, c]));
@@ -5619,6 +5619,22 @@ function searchCards(P, o){
     if(isBaseName(q)){ const qq=" "+q+" ", ex=res.filter(r=>(" "+normName(r.n)+" ").includes(qq)); if(ex.length) res=ex; }
   } else {
     res = CARDS.filter(r=>passFilters(r)).map(c=>({...c, score:1}));
+  }
+  /*prefix-results-patch*/
+  if(q && (!res || res.length===0) && !/s/.test(q)){
+    const qq=normName(q);
+    if(qq.length>=1){
+      let pop={}; try{ pop=JSON.parse(localStorage.getItem("cc_pop")||"{}"); }catch(_){}
+      const sg=suggest(q);
+      const topBase=sg && sg.items && sg.items.find(x=>!x.set);
+      const target=topBase ? normName(topBase.label) : qq;
+      let hits=CARDS.filter(r=>passFilters(r) && normName(r.n||"").startsWith(target));
+      if(!hits.length) hits=CARDS.filter(r=>passFilters(r) && normName(r.n||"").startsWith(qq));
+      if(!hits.length) hits=CARDS.filter(r=>passFilters(r) && normName(r.n||"").split(" ").some(w=>w.startsWith(qq)));
+      if(hits.length){
+        res=hits.map(c=>({ ...c, score: (pop[normName(c.n||"")]||0)*1000 + (bestPx(c)||0) }));
+      }
+    }
   }
   const hasFilter = !!(f.setSize||f.mech||f.setCode||f.setName||f.setIn||f.jpCodes||f.type||f.hp!=null||f.stage||f.subtype||f.delta||f.eraMin!=null||f.eraMax!=null||f.rarity||f.number||f.jp||f.printing);
   const multiWord = q.split(/\s+/).filter(Boolean).length >= 2;
