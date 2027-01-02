@@ -5542,7 +5542,7 @@ function buildIndex(){
   ms = new MiniSearch({
     fields:["n","atk","s","kind"],
     storeFields:[],
-    searchOptions:{ boost:{n:3,atk:2}, fuzzy: t => t.length>4 ? 0.2 : false, prefix: t => t.length>=3 }
+    searchOptions:{ boost:{n:3,atk:2}, fuzzy: t => t.length>4 ? 0.2 : false, /*smart-search-patch*/ prefix: t => t.length>=2 }
   });
   ms.addAll(CARDS);
   BY_ID = new Map(CARDS.map(c=>[c.id, c]));
@@ -5720,7 +5720,7 @@ function render(res, literal, newestFirst){
       </div>
       <div class="detail"><div class="ohd"></div><div class="dh"></div></div>`;
     const row = el.querySelector(".row"), det = el.querySelector(".dh");
-    row.onclick = () => { const qel=$("#q"); if(qel) qel.blur(); const open = el.classList.toggle("open"); openHead(el, r, open); if(open){ LAST_VIEW={id:r.id, at:Date.now(), el}; if(typeof paintLot==="function") paintLot(); } if(open && !det.dataset.loaded){ det.dataset.loaded="1"; loadPrices(r, det); } else if(open && PICK) addPickRow(det, r); if(open) requestAnimationFrame(()=>{ const sr=document.querySelector(".searchrow"); el.style.scrollMarginTop=((sr?sr.offsetHeight:0)+(PICK&&document.body.classList.contains("desk")?$("#pickbar").offsetHeight+6:0)+8)+"px"; if(document.body.classList.contains("wide")) return; el.scrollIntoView({behavior:"smooth",block:"start"}); }); };
+    row.onclick = () => { const qel=$("#q"); if(qel) qel.blur(); const open = el.classList.toggle("open"); openHead(el, r, open); if(open){ try{ const bn=GAME==="pkmn"?(sugName(r.n).replace(SUG_SUFFIX,"").trim()||r.n):r.n; const pk=normName(bn); if(pk){ const d=JSON.parse(localStorage.getItem("cc_pop")||"{}"); d[pk]=(d[pk]||0)+1; localStorage.setItem("cc_pop",JSON.stringify(d)); SUG=null; } }catch(_){} LAST_VIEW={id:r.id, at:Date.now(), el}; if(typeof paintLot==="function") paintLot(); } if(open && !det.dataset.loaded){ det.dataset.loaded="1"; loadPrices(r, det); } else if(open && PICK) addPickRow(det, r); if(open) requestAnimationFrame(()=>{ const sr=document.querySelector(".searchrow"); el.style.scrollMarginTop=((sr?sr.offsetHeight:0)+(PICK&&document.body.classList.contains("desk")?$("#pickbar").offsetHeight+6:0)+8)+"px"; if(document.body.classList.contains("wide")) return; el.scrollIntoView({behavior:"smooth",block:"start"}); }); };
     const im = el.querySelector("img");
     if(im) im.onclick = (e)=>{ if(VIEW==="grid" && !el.classList.contains("open")) return; e.stopPropagation(); zoom(bigImg(imgOf(r)), imgOf(r)); };
     el.querySelectorAll(".row .cpy").forEach(c=>c.onclick=(e)=>{ e.stopPropagation(); copyAmt(c.dataset.bid, c); });
@@ -5760,7 +5760,8 @@ function sugIndex(){
       m.set(rk, cur ? {t:cur.t,k:cur.k+1} : {t:rest,k:1});
     }
   }
-  const bases=[...cnt].map(([lc,k])=>({b:disp.get(lc),lc,k})).sort((a,b)=>b.k-a.k);
+  const __pop=(()=>{ try{ return JSON.parse(localStorage.getItem("cc_pop")||"{}"); }catch(_){ return {}; } })();
+  const bases=[...cnt].map(([lc,k])=>({b:disp.get(lc),lc,k,u:__pop[lc]||0})).sort((a,b)=>(b.u-a.u)||(b.k-a.k));
   const pokeNames=new Set(CARDS.map(c=>(c.n||"").toLowerCase()));
   const sets=[...setCnt].filter(([s])=>s.length>=3 && !/^\d+$/.test(s) && !pokeNames.has(s.toLowerCase())).map(([s,k])=>({s,k,w:normName(s)}));
   return (SUG={key,cnt,bases,byBase,sets,setByBase});
@@ -5811,7 +5812,7 @@ function suggest(raw){
     items.splice(Math.max(3, 8-sets.length)); items.push(...sets, ...sugKeywords(frag));
     return {frag,items};
   }
-  if(frag.length<2 || /^\d+$/.test(frag)) return {frag,items:[]};
+  if(frag.length<1 || /^\d+$/.test(frag)) return {frag,items:[]};
   const seen=new Set(), out=[];
   const add=lc=>{ if(!lc || seen.has(lc) || !idx.cnt.has(lc)) return; seen.add(lc); out.push({label:idx.bases.find(b=>b.lc===lc).b,k:idx.cnt.get(lc)}); };
   for(const [re,val] of NICK){ if(re.source.replace(/\\b/g,"").startsWith(frag)) add(val); }
@@ -5841,6 +5842,7 @@ function renderSug(){
     const it=items[i], lab=it.label, pick = it.ins || (lab==="★" ? "star" : lab);
     const val=qel.value, cut=val.length-(it.cut!=null ? it.cut : frag.length);
     if(it.set && it.k!=="") SET_PINS.set(it.ins, {s:it.label, k:GAME+"|"+LANG});
+    if(!it.set){ try{ const pk=normName(lab); if(pk){ const d=JSON.parse(localStorage.getItem("cc_pop")||"{}"); d[pk]=(d[pk]||0)+1; localStorage.setItem("cc_pop",JSON.stringify(d)); SUG=null; } }catch(_){} }
     qel.value=val.slice(0,cut).replace(/\s*$/, cut>0?" ":"")+pick+" ";
     qel.focus(); try{ qel.setSelectionRange(qel.value.length,qel.value.length); }catch(_){}
     $("#qclear").style.display="block";
