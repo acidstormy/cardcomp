@@ -4976,15 +4976,15 @@ function renderPrices(host, data, prices, src){
     const u=tcgProductUrl((prices[sel]&&prices[sel].p)||pid, sel)||fallbackUrl;
     /*pimg-patch*/
     if(card){
-      const vp=prices[sel]&&prices[sel].p;
-      const newSrc=vp?(`https://tcgplayer-cdn.tcgplayer.com/product/${vp}_200w.jpg`):imgOf(card);
+      const vp=(prices[sel]&&prices[sel].p)||pid;
+      const fallbackSrc=imgOf(card);
+      const newSrc=vp?(`https://tcgplayer-cdn.tcgplayer.com/product/${vp}_200w.jpg`):fallbackSrc;
       const cardEl=host.closest(".card");
       if(cardEl && newSrc){
-        cardEl.querySelectorAll("img").forEach(im=>{
-          if(!im.closest(".detail") || im.classList.contains("oimg") || im.parentElement?.classList.contains("othumb")){
-            if(im.src!==newSrc) im.src=newSrc;
-            im.onclick=(e)=>{ if(VIEW==="grid" && !cardEl.classList.contains("open")) return; e.stopPropagation(); zoom(bigImg(newSrc), newSrc); };
-          }
+        cardEl.querySelectorAll(".row > img, .ohd > img").forEach(im=>{
+          im.onerror=()=>{ if(fallbackSrc && im.src!==fallbackSrc){ im.onerror=null; im.src=fallbackSrc; } else im.classList.add("noimg"); };
+          if(im.src!==newSrc) im.src=newSrc;
+          im.onclick=(e)=>{ if(VIEW==="grid" && !cardEl.classList.contains("open")) return; e.stopPropagation(); zoom(bigImg(newSrc), fallbackSrc||newSrc); };
         });
       }
     }
