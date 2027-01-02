@@ -374,6 +374,8 @@
   body.wide .card.open .detail{position:fixed;box-sizing:border-box;width:608px;right:max(16px,calc((100vw - 1240px)/2 + 16px));top:var(--pane,220px);max-height:calc(100vh - var(--pane,220px) - var(--cart,0px) - 12px);overflow:auto;padding:14px;background:var(--panel);border:1px solid var(--gold);border-radius:var(--radius);z-index:10}
   #pane0{display:none} body.wide #pane0{display:flex;position:fixed;box-sizing:border-box;width:608px;height:180px;right:max(16px,calc((100vw - 1240px)/2 + 16px));top:var(--pane,220px);align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:var(--radius);color:var(--faint);font-size:14px}
   body.wide #cart{max-width:1240px!important}
+/*clean-home-patch*/
+#status{display:none!important}
 </style></head><body>
 <div class="zoom" id="zoom"><img src="" alt=""></div>
 <div id="hov" aria-hidden="true"><img alt=""></div>
@@ -5666,6 +5668,12 @@ function run(raw){
   const noteStr = f.note.length ? ("  <span style='color:var(--faint)'>· "+f.note.join(" · ")+"</span>") : "";
   $("#read").innerHTML = (q||bits.length||f.note.length) ? ("read as: " + (q?('"'+q+'"'):"(no name)") + (bits.length?("  <span class='f'>· "+bits.join(" · ")+"</span>"):"") + noteStr) : "";
 
+  const __hasAnyFilter = !!(f.setSize||f.mech||f.setCode||f.setName||f.setIn||f.jpCodes||f.type||f.hp!=null||f.stage||f.subtype||f.delta||f.eraMin!=null||f.eraMax!=null||f.rarity||f.number||f.jp||f.printing||MODE);
+  if(!String(raw||"").trim() && !q && !__hasAnyFilter){
+    const w=$("#results"); if(w){ w.innerHTML=""; w.classList.remove("nohit"); }
+    if(window.__ccMoreObs){ try{ window.__ccMoreObs.disconnect(); }catch(_){} window.__ccMoreObs=null; }
+    return;
+  }
   const S=searchCards({q,qFull,f});
   PRINT_HINT = f.printing || "";
   if(PRINT_PICK_Q!==qFull){ PRINT_PICK={}; PRINT_PICK_Q=qFull; }
